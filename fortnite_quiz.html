@@ -1,0 +1,361 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fortnite Mini Quiz</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #quiz-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        #score, #level {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .answer-btn {
+            display: block;
+            width: 80%;
+            margin: 10px auto;
+            padding: 10px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #btn1 { background-color: #ff6200; }
+        #btn2 { background-color: #1e90ff; }
+        #btn3 { background-color: #32cd32; }
+
+        .answer-btn:hover {
+            opacity: 0.9;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 18px;
+            color: #333;
+        }
+
+        #next-btn {
+            display: none;
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #666;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="quiz-container">
+        <div id="score">Score: 0</div>
+        <div id="level">Level: Easy</div>
+        <h1 id="question">What is the main currency in Fortnite?</h1>
+        <button class="answer-btn" id="btn1" onclick="checkAnswer(0)">Gold</button>
+        <button class="answer-btn" id="btn2" onclick="checkAnswer(1)">V-Bucks</button>
+        <button class="answer-btn" id="btn3" onclick="checkAnswer(2)">Tickets</button>
+        <div id="result"></div>
+        <button id="next-btn" onclick="nextQuestion()">Next Question</button>
+    </div>
+
+    <script>
+        const questions = {
+            easy: [
+                {
+                    question: "What is the main currency in Fortnite?",
+                    answers: ["Gold", "V-Bucks", "Tickets"],
+                    correct: 1,
+                    responses: [
+                        "Nice try! Gold is used in Save the World mode, but V-Bucks is the main currency. (-5 points)",
+                        "Correct! V-Bucks is the main currency used in Fortnite for buying skins and items! (+10 points)",
+                        "Not quite! Tickets are not a currency in Fortnite. V-Bucks is the correct answer. (-5 points)"
+                    ]
+                },
+                {
+                    question: "Which game mode is Fortnite most known for?",
+                    answers: ["Creative", "Save the World", "Battle Royale"],
+                    correct: 2,
+                    responses: [
+                        "Creative is great, but Battle Royale is Fortnite's iconic mode! (-5 points)",
+                        "Nice try! Save the World is fun, but Battle Royale is what Fortnite is known for. (-5 points)",
+                        "Correct! Battle Royale is Fortnite's most famous mode, loved by millions! (+10 points)"
+                    ]
+                },
+                {
+                    question: "What do you build with in Fortnite?",
+                    answers: ["Clay, Brick, Steel", "Wood, Stone, Metal", "Glass, Plastic, Rubber"],
+                    correct: 1,
+                    responses: [
+                        "Not quite! Clay, Brick, and Steel sound sturdy, but it's Wood, Stone, and Metal. (-5 points)",
+                        "Correct! Wood, Stone, and Metal are the building materials in Fortnite! (+10 points)",
+                        "Nope! Glass, Plastic, and Rubber aren't used for building in Fortnite. (-5 points)"
+                    ]
+                }
+            ],
+            medium: [
+                {
+                    question: "Which location is a popular landing spot in Fortnite?",
+                    answers: ["Wailing Woods", "Dusty Depot", "Tilted Towers"],
+                    correct: 2,
+                    responses: [
+                        "Not bad! Wailing Woods is quieter, but Tilted Towers is the go-to for many players. (-5 points)",
+                        "Good guess! Dusty Depot is a classic, but Tilted Towers is more popular for action. (-5 points)",
+                        "Great choice! Tilted Towers is a fan-favorite landing spot known for its fast-paced action! (+15 points)"
+                    ]
+                },
+                {
+                    question: "What is the name of Fortnite's battle pass?",
+                    answers: ["Victory Pass", "Epic Pass", "Battle Pass"],
+                    correct: 2,
+                    responses: [
+                        "Close, but no! Victory Pass sounds cool, but it's called the Battle Pass. (-5 points)",
+                        "Nice try! Epic Pass isn't it—the correct name is Battle Pass. (-5 points)",
+                        "Correct! The Battle Pass offers rewards and challenges to level up in Fortnite! (+15 points)"
+                    ]
+                },
+                {
+                    question: "Which weapon type is known for close-range combat?",
+                    answers: ["Sniper Rifle", "Shotgun", "Pistol"],
+                    correct: 1,
+                    responses: [
+                        "Not quite! Sniper Rifles are for long-range, not close-range. (-5 points)",
+                        "Correct! Shotguns are perfect for close-range combat in Fortnite! (+15 points)",
+                        "Good try! Pistols can work, but Shotguns are the go-to for close-range. (-5 points)"
+                    ]
+                }
+            ],
+            hard: [
+                {
+                    question: "What is the rarest item rarity color in Fortnite?",
+                    answers: ["Blue", "Purple", "Gold"],
+                    correct: 2,
+                    responses: [
+                        "Good effort! Blue (Rare) is common compared to Gold, the rarest rarity. (-5 points)",
+                        "Not quite! Purple (Epic) is rare, but Gold is the rarest. (-5 points)",
+                        "Spot on! Gold (Legendary) is the rarest item rarity in Fortnite! (+20 points)"
+                    ]
+                },
+                {
+                    question: "What is the name of the iconic dance emote from Fortnite?",
+                    answers: ["Twist", "Floss", "Shimmy"],
+                    correct: 1,
+                    responses: [
+                        "Close, but no! Twist isn't a Fortnite emote; Floss is the iconic one. (-5 points)",
+                        "Nailed it! The Floss is one of Fortnite's most iconic dance emotes! (+20 points)",
+                        "Not quite! Shimmy isn't it—the Floss is the famous dance emote. (-5 points)"
+                    ]
+                },
+                {
+                    question: "Which NPC sells items at The Agency?",
+                    answers: ["Jules", "Skye", "Midas"],
+                    correct: 2,
+                    responses: [
+                        "Not quite! Jules is cool, but Midas runs The Agency. (-5 points)",
+                        "Good try! Skye is part of the crew, but Midas is the one selling at The Agency. (-5 points)",
+                        "Correct! Midas is the NPC associated with The Agency, selling items! (+20 points)"
+                    ]
+                }
+            ],
+            extreme: [
+                {
+                    question: "What was the original name of the 'Pump Shotgun' in Fortnite?",
+                    answers: ["Heavy Shotgun", "Tactical Shotgun", "Pump Action Shotgun"],
+                    correct: 2,
+                    responses: [
+                        "Close, but no! The Heavy Shotgun is different; it was Pump Action Shotgun. (-5 points)",
+                        "Not quite! Tactical Shotgun is another type; Pump Action Shotgun is correct. (-5 points)",
+                        "Incredible! The Pump Shotgun was originally called the Pump Action Shotgun! (+25 points)"
+                    ]
+                },
+                {
+                    question: "Which event introduced the Infinity Gauntlet?",
+                    answers: ["Avengers: Endgame", "Avengers: Infinity War", "Fortnitemares"],
+                    correct: 1,
+                    responses: [
+                        "Not quite! Avengers: Endgame had its own mode, but Infinity War brought the Gauntlet. (-5 points)",
+                        "Amazing! The Infinity Gauntlet was introduced during the Avengers: Infinity War event! (+25 points)",
+                        "Good try! Fortnitemares is spooky, but the Infinity Gauntlet came from Infinity War. (-5 points)"
+                    ]
+                },
+                {
+                    question: "What is the exact max stack size for Medium Bullets?",
+                    answers: ["750", "999", "500"],
+                    correct: 1,
+                    responses: [
+                        "Close, but no! 750 isn't right; the max stack for Medium Bullets is 999. (-5 points)",
+                        "Expert knowledge! Medium Bullets stack up to 999 in Fortnite! (+25 points)",
+                        "Not quite! 500 is too low; Medium Bullets stack to 999. (-5 points)"
+                    ]
+                }
+            ],
+            impossible: [
+                {
+                    question: "In which season was the 'Double Pump' meta most dominant?",
+                    answers: ["Season 3", "Season 5", "Season 7"],
+                    correct: 1,
+                    responses: [
+                        "Not quite! Season 3 had some Double Pump action, but Season 5 was its peak. (-5 points)",
+                        "Unbelievable! The Double Pump meta peaked in Season 5! (+30 points)",
+                        "Good try! Season 7 was later; Double Pump was most dominant in Season 5. (-5 points)"
+                    ]
+                },
+                {
+                    question: "What was the exact date of Fortnite's Chapter 1, Season 1 launch?",
+                    answers: ["October 12, 2017", "November 3, 2017", "September 26, 2017"],
+                    correct: 2,
+                    responses: [
+                        "Close, but no! October 12, 2017, was not the launch; it was September 26, 2017. (-5 points)",
+                        "Not quite! November 3, 2017, is too late; the correct date is September 26, 2017. (-5 points)",
+                        "Mind-blowing! Fortnite Chapter 1, Season 1 launched on September 26, 2017! (+30 points)"
+                    ]
+                },
+                {
+                    question: "Which pro player won the first Fortnite World Cup Solo in 2019?",
+                    answers: ["Ninja", "Tfue", "Bugha"],
+                    correct: 2,
+                    responses: [
+                        "Not quite! Ninja is famous, but Bugha took the Solo World Cup title in 2019. (-5 points)",
+                        "Good effort! Tfue was a contender, but Bugha won the Solo World Cup in 2019. (-5 points)",
+                        "Insane knowledge! Bugha won the first Fortnite World Cup Solo in 2019! (+30 points)"
+                    ]
+                }
+            ]
+        };
+
+        let currentLevel = 'easy';
+        let currentQuestion = 0;
+        let score = 0;
+
+        function displayQuestion() {
+            const questionElement = document.getElementById('question');
+            const levelElement = document.getElementById('level');
+            levelElement.innerHTML = `Level: ${currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1)}`;
+            questionElement.innerHTML = questions[currentLevel][currentQuestion].question;
+            document.getElementById('btn1').innerHTML = questions[currentLevel][currentQuestion].answers[0];
+            document.getElementById('btn2').innerHTML = questions[currentLevel][currentQuestion].answers[1];
+            document.getElementById('btn3').innerHTML = questions[currentLevel][currentQuestion].answers[2];
+            document.getElementById('result').innerHTML = '';
+            document.getElementById('next-btn').style.display = 'none';
+        }
+
+        function checkAnswer(answerIndex) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = questions[currentLevel][currentQuestion].responses[answerIndex];
+            const points = {
+                easy: 10,
+                medium: 15,
+                hard: 20,
+                extreme: 25,
+                impossible: 30
+            };
+            score += answerIndex === questions[currentLevel][currentQuestion].correct ? points[currentLevel] : -5;
+            if (score < 0) score = 0;
+            document.getElementById('score').innerHTML = `Score: ${score}`;
+            document.getElementById('btn1').disabled = true;
+            document.getElementById('btn2').disabled = true;
+            document.getElementById('btn3').disabled = true;
+
+            const isLastQuestion = currentQuestion === questions[currentLevel].length - 1;
+            const levels = ['easy', 'medium', 'hard', 'extreme', 'impossible'];
+            const isLastLevel = currentLevel === 'impossible';
+
+            if (!isLastQuestion) {
+                document.getElementById('next-btn').innerHTML = 'Next Question';
+                document.getElementById('next-btn').style.display = 'block';
+            } else if (!isLastLevel) {
+                document.getElementById('next-btn').innerHTML = `Proceed to ${levels[levels.indexOf(currentLevel) + 1].charAt(0).toUpperCase() + levels[levels.indexOf(currentLevel) + 1].slice(1)} Level`;
+                document.getElementById('next-btn').style.display = 'block';
+            } else {
+                document.getElementById('next-btn').innerHTML = `Quiz Complete! Final Score: ${score}`;
+                document.getElementById('next-btn').disabled = true;
+                document.getElementById('next-btn').style.display = 'block';
+            }
+        }
+
+        function nextQuestion() {
+            const levels = ['easy', 'medium', 'hard', 'extreme', 'impossible'];
+            if (currentQuestion < questions[currentLevel].length - 1) {
+                currentQuestion++;
+            } else {
+                currentLevel = levels[levels.indexOf(currentLevel) + 1] || 'impossible';
+                currentQuestion = 0;
+            }
+            document.getElementById('btn1').disabled = false;
+            document.getElementById('btn2').disabled = false;
+            document.getElementById('btn3').disabled = false;
+            document.getElementById('next-btn').innerHTML = 'Next Question';
+            displayQuestion();
+        }
+
+        displayQuestion();
+    </script>
+</body>
+</html>
